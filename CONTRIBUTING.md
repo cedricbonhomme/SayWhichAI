@@ -21,6 +21,50 @@ Commit messages follow the form `new: [scope] ...`, `chg: [scope] ...` or
 `report`, `projects`, ...).
 
 
+## Adding a project
+
+The "Follow a project" section of the [README](README.md) describes every table of
+a project file. This is what to look at in the repository before writing one. A clone
+without file content is enough:
+
+```bash
+git clone --bare --filter=blob:none https://github.com/OWNER/REPO /tmp/repo.git
+cd /tmp/repo.git
+git log --reverse --date=short --format='%ad %h %(trailers:key=Co-Authored-By,key=Assisted-by,key=Generated-by,valueonly,separator=%x2C )'
+git shortlog -sn HEAD        # the commit authors
+git log --format=%s          # the commit subjects
+```
+
+- **`[policy]`.** Give `url` when the repository has a written rule on AI-assisted
+  contributions, and the `[[policy.checkbox]]` tables when its pull request template
+  has boxes to follow. `trailer_since` is the date the project states; when it states
+  none, the date of the first commit naming a model. Read the names of the trailers:
+  a co-author is often a person. Leave `trailer_since` out when the repository has an
+  `ai-policy.yaml` file giving `since`, and leave the whole table out when no commit
+  names a model: the page then shows what the commits declare.
+- **`[identities]`.** List in `bots` the accounts that author commits without being
+  a person or a model. Names ending in `[bot]` are detected already.
+- **`[subjects]`.** Only when most subjects follow a convention. The two usual
+  patterns are in `vulnerability-lookup.toml` and `bsimvis.toml`.
+- **`logo`.** Only when the repository has an image of its own; without it, the
+  picture of the organisation is shown.
+- **`[advisories]`.** For a project whose fixes may be cited by vulnerability records.
+- **`site.toml`.** Add the file name, without `.toml`, next to the projects of the
+  same kind.
+
+Then build the project alone, and look at its page through the local server:
+
+```bash
+printf '[site]\nprojects = ["SLUG"]\n' > /tmp/one.toml
+saywhichai build --site /tmp/one.toml --output /tmp/out
+python3 -m http.server -d /tmp/out
+```
+
+The build prints the number of commits, of commits declaring a model and of people.
+Compare them with what you read in the history, and check that `/tmp/out/logo/` has
+the logo: a file the tool does not accept is left out.
+
+
 ## Spirit of the project
 
 The project is meant to help everybody: people who use AI tools, and people who do
