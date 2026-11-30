@@ -1,0 +1,17 @@
+[project]
+name = "zsazsa CTI"
+repository = "zsazsa-project/zsazsa"
+logo = "webapp/static/favicon.svg"
+
+[policy]
+# The repository has no written rule on AI-assisted contributions yet. The date is
+# the one from which its commits are expected to carry the trailer.
+trailer_since = "2026-08-10"
+
+# The project has no pull request template: no box to compare with the commits.
+
+[identities]
+bots = []
+
+# Commits cited by vulnerability records: see vulnerability-lookup.toml.
+[advisories]

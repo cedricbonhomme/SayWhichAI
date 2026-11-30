@@ -33,6 +33,7 @@ projects = [
     "rulezet-core",
     "sysdiagnose",
     "opencti",
+    "zsazsa",
     "tenzir",
     "newspipe",
     "stegano",
