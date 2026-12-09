@@ -778,6 +778,58 @@
           : el("p", { class: "empty", text: "No pull request opened since that date." })));
   }
 
+  // The readings of the table of pull requests, added up by month. The two readings of
+  // agreement count together, and so do the two of the time before the AI box.
+  const PULL_GROUPS = [
+    ["Box and commits agree", ["consistent-ai", "consistent-none"], "var(--series-3)"],
+    ["Model named, box not ticked", ["trailer-without-box"], "var(--series-2)"],
+    ["Box ticked, no model named", ["box-without-trailer"], "var(--series-4)"],
+    ["Template not filled in", ["template-missing"], "var(--series-7)"],
+    ["AI box not asked yet", ["trailers", "none"], "var(--none)"],
+  ];
+
+  function pullMonths(report) {
+    const data = report.pulls;
+    if (!data || !data.months || !data.items.length) return null;
+    const months = data.months.map((month) => {
+      const families = {};
+      for (const [label, readings] of PULL_GROUPS) {
+        const count = readings.reduce((sum, id) => sum + (month.readings[id] || 0), 0);
+        if (count) families[label] = count;
+      }
+      return { month: month.month, counts: { families, none: 0 } };
+    });
+    const present = PULL_GROUPS.filter(([label]) => months.some((month) => month.counts.families[label]));
+    const palette = new Map(present.map(([label, , colour]) => [label, colour]));
+    const config = {
+      id: "pull-months", title: "Pull requests per month", unit: "Pull requests", total: "pull requests in all", none: false,
+      aria: "Pull requests opened by people each month, by how their description and their commits compare. The table below gives the same figures.",
+      sub: "The pull requests of the table below, added up by the month they were opened in, by how the boxes of the description compare with the trailers of the commits. It names nobody: it shows how the template is followed in the project, not by whom.",
+      pick: (month) => month.counts,
+    };
+    return timeline({ families: present.map(([label]) => ({ id: label })), months, project: null }, palette, config, pullBoxes(data));
+  }
+
+  // How often each box of the template is ticked, left unticked or removed.
+  function pullBoxes(data) {
+    const rows = data.checkboxes.filter((entry) => entry.ticked !== undefined);
+    if (!rows.length) return null;
+    const cell = (count, all) => el("td", { class: "num" }, number.format(count), el("small", { text: " · " + percent(count, all) }));
+    return el("div", { class: "card", style: "margin-top:16px" },
+      el("p", { class: "empty", style: "margin:0 0 12px", text: "Each box of the template, in the pull requests opened once the template had it. A box often removed or left unticked may say that its wording is unclear." }),
+      el("div", { class: "table-scroll" },
+        el("table", {},
+          el("thead", {}, el("tr", {},
+            el("th", { text: "Box" }), el("th", { class: "num", text: "Ticked" }),
+            el("th", { class: "num", text: "Not ticked" }), el("th", { class: "num", text: "Box removed" }))),
+          el("tbody", {}, rows.map((entry) => {
+            const all = entry.ticked + entry.unticked + entry.missing;
+            return el("tr", {},
+              el("td", {}, entry.label, entry.since ? el("small", { text: ` · since ${day(entry.since)}` }) : null),
+              cell(entry.ticked, all), cell(entry.unticked, all), cell(entry.missing, all));
+          })))));
+  }
+
   function film(report) {
     if (!report.video) return null;
     const video = el("video", { class: "film", controls: "", preload: "none", playsinline: "" });
@@ -866,7 +918,7 @@
       intro(report), tiles(report), stated(report), timeline(report, palette, COMMITS),
       calendar(report.named.days, report.generated_at.slice(0, 10), "Commits naming a model on each day of the last year. A stronger blue is a day with more of them; a pale one is a day with no model named, not a day without work."),
       releases(report), subjects(report), advisories(report), models(report, palette), lines(report, palette),
-      contributors(report, palette), pulls(report), film(report), badgeSection(report), reading(report)].filter(Boolean));
+      contributors(report, palette), pullMonths(report), pulls(report), film(report), badgeSection(report), reading(report)].filter(Boolean));
     anchor();
     document.getElementById("footer").textContent =
       `Built on ${day(report.generated_at.slice(0, 10))} from the public history of ${report.project.repository}.`;

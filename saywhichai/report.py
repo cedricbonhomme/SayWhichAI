@@ -595,11 +595,36 @@ def pull_report(project: Project, identities: Identities, pulls: list[dict]) -> 
     return {
         "since": min((box.since for box in project.checkboxes if box.since), default=""),
         "checkboxes": [
-            {"id": box.id, "label": box.label, "since": box.since} for box in project.checkboxes
+            {"id": box.id, "label": box.label, "since": box.since, **_box_counts(items, box.id)}
+            for box in project.checkboxes
         ],
+        "months": _pull_months(items),
         "skipped_bots": skipped_bots,
         "items": items,
     }
+
+
+def _box_counts(items: list[dict], box_id: str) -> dict[str, int]:
+    """How often a box is ticked, left unticked or removed, in the pull requests opened
+    once the template had it."""
+    counts = Counter(item["boxes"][box_id] for item in items)
+    return {state: counts[state] for state in ("ticked", "unticked", "missing")}
+
+
+def _pull_months(items: list[dict]) -> list[dict]:
+    """The readings of the pull requests opened in each month, every month from the first
+    to the last, so that a month without a pull request shows as one."""
+    if not items:
+        return []
+    readings: dict[str, Counter] = {}
+    for item in items:
+        readings.setdefault(item["opened"][:7], Counter())[item["disclosure"]] += 1
+    year, month = int(min(readings)[:4]), int(min(readings)[5:7])
+    months = []
+    while (key := f"{year:04d}-{month:02d}") <= max(readings):
+        months.append({"month": key, "readings": dict(sorted(readings.get(key, Counter()).items()))})
+        year, month = (year + 1, 1) if month == 12 else (year, month + 1)
+    return months
 
 
 def _disclosure(ai_box: str | None, model_commits: int) -> str:

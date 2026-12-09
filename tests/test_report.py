@@ -79,6 +79,38 @@ def test_pull_requests_are_compared_with_their_commits():
     assert report["pulls"]["items"][0]["boxes"] == {"ai": "ticked", "human": "ticked"}
 
 
+def test_pull_requests_are_added_up_by_month_and_by_box():
+    ticked = "- [x] Was a significant part of it generated with an AI tool?\n- [x] I have read, understood and tested every change"
+    pulls = [
+        pull(1, ticked, ["a" + CLAUDE]),
+        pull(2, ticked.replace("[x]", "[ ]", 1), ["a"]),
+        pull(3, "free text", ["a"]),
+        pull(4, ticked, ["a" + CLAUDE]),
+    ]
+    pulls[3]["createdAt"] = "2027-01-03T08:00:00Z"
+    report = build_report(PROJECT, [], {}, pulls)["pulls"]
+
+    # Every month from the first to the last, December without a pull request included.
+    assert report["months"] == [
+        {"month": "2026-11", "readings": {"consistent-ai": 1, "consistent-none": 1, "template-missing": 1}},
+        {"month": "2026-12", "readings": {}},
+        {"month": "2027-01", "readings": {"consistent-ai": 1}},
+    ]
+    ai, human = report["checkboxes"]
+    assert (ai["ticked"], ai["unticked"], ai["missing"]) == (2, 1, 1)
+    assert (human["ticked"], human["unticked"], human["missing"]) == (3, 0, 1)
+    # Nothing that names a person: the figures add pull requests up.
+    assert "ada" not in str(report["months"]) + str(report["checkboxes"])
+
+
+def test_boxes_not_asked_yet_are_not_counted():
+    early = pull(1, "free text", ["a"])
+    early["createdAt"] = "2026-10-01T08:00:00Z"
+    report = build_report(PROJECT, [], {}, [early])["pulls"]
+    assert report["months"] == [{"month": "2026-10", "readings": {"none": 1}}]
+    assert all(box["ticked"] + box["unticked"] + box["missing"] == 0 for box in report["checkboxes"])
+
+
 def test_lines_changed_follow_the_commits():
     commits = [
         commit("a", "Ada", "ada@example.org", "2026-10-01", "one"),
