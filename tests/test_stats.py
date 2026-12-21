@@ -70,6 +70,17 @@ def test_projects_are_added_up():
     ]
 
 
+def test_a_model_named_without_its_version_has_an_empty_version():
+    bare = "\n\nCo-Authored-By: Claude <noreply@anthropic.com>\n"
+    report = build_report(Project(slug="one", name="One", repository="demo/one"),
+                          [commit("a", "Ada", "ada@example.org", "2026-08-01", "one" + bare),
+                           commit("b", "Ada", "ada@example.org", "2026-08-02", "two" + OPUS)], None, None)
+    stats = build_stats([report])
+    # Still counted as a model; the page leaves it out of the life of the versions.
+    assert stats["totals"]["models"] == 2
+    assert {model["label"]: model["version"] for model in stats["models"]} == {"Claude": "", "Claude Opus 5.5": "5.5"}
+
+
 def test_no_project_and_no_person_is_named():
     text = str(build_stats(reports()))
     for word in ("demo/", "Ada", "ada", "Bob", "example"):

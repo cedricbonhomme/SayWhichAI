@@ -64,7 +64,8 @@ def build_stats(reports: list[dict]) -> dict:
         for model in report["models"]:
             entry = models.setdefault(
                 model["label"],
-                {"label": model["label"], "vendor": model["vendor"], "tool": model["tool"], "commits": 0, "lines": 0,
+                {"label": model["label"], "vendor": model["vendor"], "tool": model["tool"],
+                 "version": model["version"], "commits": 0, "lines": 0,
                  "first": model["first"], "last": model["last"]},
             )
             entry["commits"] += model["commits"]

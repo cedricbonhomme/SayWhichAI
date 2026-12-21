@@ -293,6 +293,7 @@ def build_report(
                 "vendor": model.vendor,
                 "family": OTHER if model.family in folded else model.family,
                 "tool": model.tool,
+                "version": model.version,
                 "commits": stats["commits"],
                 "lines": stats["lines"],
                 "first": stats["first"],

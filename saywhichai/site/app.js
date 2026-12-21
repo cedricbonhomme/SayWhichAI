@@ -1046,7 +1046,9 @@
 
   function lifetimes(stats, palette) {
     const time = (iso) => Date.UTC(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, Number(iso.slice(8, 10)) || 1);
-    const models = stats.models.filter((model) => !model.tool).sort((a, b) => a.first.localeCompare(b.first) || a.label.localeCompare(b.label));
+    // A name without a version ("Claude") covers many versions: its bar would be the life of none.
+    const unversioned = stats.models.filter((model) => !model.tool && !model.version).map((model) => `“${model.label}”`);
+    const models = stats.models.filter((model) => !model.tool && model.version).sort((a, b) => a.first.localeCompare(b.first) || a.label.localeCompare(b.label));
     if (!models.length) return null;
     const first = models[0].first;
     const start = time(first.slice(0, 7));
@@ -1080,6 +1082,7 @@
     return el("section", { id: "lifetimes" },
       el("h2", { text: "Life of a model version" }),
       el("p", { class: "sub", text: "From the first to the last commit naming each version, all projects together. A bar says when a version was named, not how often." +
+        (unversioned.length ? ` Commits naming a model without its version (${unversioned.join(", ")}) are left out.` : "") +
         (stats.totals.tools ? " Tools whose model is not named are left out: nothing says which versions they ran on." : "") }),
       el("div", { class: "card" }, rows.length
         ? el("div", { class: "bars spans" }, rows, scale)
