@@ -1,6 +1,7 @@
 import subprocess
+from types import SimpleNamespace
 
-from saywhichai.gitlog import read_commits, read_releases
+from saywhichai.gitlog import default_branch, mirror, read_commits, read_releases
 
 
 def git(repository, *args, date="2026-11-01T10:00:00"):
@@ -34,3 +35,25 @@ def test_a_repository_without_a_tag(tmp_path):
     git(tmp_path, "init", "--quiet", "--initial-branch=main")
     git(tmp_path, "commit", "--allow-empty", "-m", "commit")
     assert read_releases(tmp_path) == []
+
+
+def test_a_refreshed_clone_follows_the_default_branch(tmp_path):
+    origin = tmp_path / "origin.git"
+    origin.mkdir()
+    git(origin, "init", "--quiet", "--initial-branch=2.5")
+    git(origin, "commit", "--allow-empty", "-m", "commit 1")
+    project = SimpleNamespace(slug="project", url=str(tmp_path / "origin"))
+    assert default_branch(mirror(project, tmp_path / "cache")) == "2.5"
+
+    git(origin, "checkout", "--quiet", "-b", "3.0")
+    git(origin, "commit", "--allow-empty", "-m", "commit 2")
+    git(origin, "tag", "v3.0.0")
+    repository = mirror(project, tmp_path / "cache")
+    assert default_branch(repository) == "3.0"
+    assert len(read_commits(repository)) == 2
+    assert [release.name for release in read_releases(repository)] == ["v3.0.0"]
+
+    # The former default branch may be gone, as when a project renames it.
+    git(origin, "branch", "-D", "2.5")
+    git(origin, "branch", "-m", "main")
+    assert default_branch(mirror(project, tmp_path / "cache")) == "main"

@@ -34,6 +34,11 @@ def mirror(project: Project, cache: Path) -> Path:
     path = cache / f"{project.slug}.git"
     if path.exists():
         _git("fetch", "--quiet", "--prune", "--filter=blob:none", "origin", cwd=path)
+        # A fetch leaves HEAD on the branch that was the default one when the project
+        # was cloned: follow the project when it changes its default branch.
+        for line in _git("ls-remote", "--symref", "origin", "HEAD", cwd=path).splitlines():
+            if line.startswith("ref: "):
+                _git("symbolic-ref", "HEAD", line.removeprefix("ref: ").split("\t")[0], cwd=path)
     else:
         cache.mkdir(parents=True, exist_ok=True)
         _git("clone", "--quiet", "--bare", "--filter=blob:none", f"{project.url}.git", str(path))
