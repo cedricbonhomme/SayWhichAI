@@ -106,3 +106,44 @@ def test_the_same_model_in_two_trailers_is_one_model():
 def test_qwen_is_read_with_its_version_attached():
     assert identify("Qwen3-Coder") == Model("Alibaba", "Qwen", "3")
     assert identify("Qwentin Martin", "q@example.org") is None
+
+
+@pytest.mark.parametrize(
+    "name, expected",
+    [
+        ("Kimi K3", Model("Moonshot AI", "Kimi", "K3")),
+        ("kimi-k2.5", Model("Moonshot AI", "Kimi", "K2.5")),
+        ("GLM-5.3", Model("Z.ai", "GLM", "5.3")),
+        ("glm5.3", Model("Z.ai", "GLM", "5.3")),
+        ("Gemma 4", Model("Google", "Gemma", "4")),
+        ("gemma4:12b", Model("Google", "Gemma", "4")),
+        ("gemma-4-12b", Model("Google", "Gemma", "4")),
+    ],
+)
+def test_open_weight_models_are_recognised(name, expected):
+    assert identify(name, "x@example.org") == expected
+    assert [author.model for author in co_authors(f"fix: something\n\nAssisted-by: {name}\n")] == [expected]
+
+
+@pytest.mark.parametrize(
+    "name", ["Kimi", "Kimi Korhonen", "kimi7", "Gemma", "Gemma Martin", "gemma4", "gemma1990", "GLM", "glm42"]
+)
+def test_people_with_the_name_of_an_open_weight_model_are_not_models(name):
+    assert identify(name, "x@example.org") is None
+    assert co_authors(f"fix: something\n\nAssisted-by: {name}\n") == []
+
+
+@pytest.mark.parametrize(
+    "name, expected",
+    [
+        ("Qwen3.8-27B", Model("Alibaba", "Qwen", "3.8")),
+        ("Qwen4-35B-A3B", Model("Alibaba", "Qwen", "4")),
+        ("qwen3-0.6b", Model("Alibaba", "Qwen", "3")),
+        ("OpenCode:qwen3.8:27b", Model("Alibaba", "Qwen", "3.8")),
+        ("Llama-3.1-8B", Model("Meta", "Llama", "3.1")),
+        ("Mistral 7B", Model("Mistral AI", "Mistral")),
+        ("kimi-k2-0905-preview", Model("Moonshot AI", "Kimi", "K2")),
+    ],
+)
+def test_the_size_or_the_date_of_a_model_is_not_its_version(name, expected):
+    assert [author.model for author in co_authors(f"fix: something\n\nAssisted-by: {name}\n")] == [expected]

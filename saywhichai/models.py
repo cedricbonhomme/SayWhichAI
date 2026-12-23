@@ -19,7 +19,9 @@ TRAILER_RE = re.compile(
     re.IGNORECASE | re.MULTILINE,
 )
 
-_VERSION = r"(?P<version>\d+(?:\.\d+)*[a-z]?)"
+# The size of an open-weight model ("27B", "0.6B", "2.4T") is not its version.
+_SIZE = r"\d+(?:\.\d+)?[bmt]\b"
+_VERSION = rf"(?P<version>(?!{_SIZE})\d+(?:\.\d+)*[a-z]?)"
 
 
 # Tools that run on a model they do not name: an assistant or an agent that works
@@ -92,6 +94,11 @@ _NAME_RULES: list[tuple[re.Pattern[str], str, str]] = [
     (re.compile(rf"\b(?:mistral|codestral|devstral)\b(?:[ -]v?{_VERSION})?", re.I), "Mistral AI", "Mistral"),
     (re.compile(rf"\bdeepseek\b(?:[ -]v?{_VERSION})?", re.I), "DeepSeek", "DeepSeek"),
     (re.compile(rf"\bqwen(?:[ -]?v?{_VERSION})?\b", re.I), "Alibaba", "Qwen"),
+    # Kimi and Gemma are also first names: only a name with a version is a model, and
+    # "gemma4" needs what follows it in an identifier ("gemma4:12b"), being a possible login.
+    (re.compile(r"\bkimi[ -]?(?P<version>k\d+(?:\.\d{1,2})?(?!\d))", re.I), "Moonshot AI", "Kimi"),
+    (re.compile(rf"\bgemma(?:[ -]v?|(?=\d(?:\.\d)?[:-])){_VERSION}", re.I), "Google", "Gemma"),
+    (re.compile(rf"\bglm(?:[ -]v?|(?=\d\.\d)){_VERSION}", re.I), "Z.ai", "GLM"),
     (re.compile(rf"\bgrok\b(?:[ -]v?{_VERSION})?", re.I), "xAI", "Grok"),
     (re.compile(rf"\bllama\b(?:[ -]v?{_VERSION})?", re.I), "Meta", "Llama"),
 ]
@@ -129,6 +136,7 @@ def identify(name: str, email: str = "", rules: list[Rule] | None = None) -> Mod
         groups = found.groupdict()
         tier = (groups.get("tier") or "").capitalize()
         version = groups.get("version") or ""
+        version = version[:1].upper() + version[1:]  # "kimi-k3" is Kimi K3
         model = Model(vendor, " ".join(family.replace("{tier}", tier).split()), version)
         score = (2 if version else 0) + (1 if tier else 0)
         if family.startswith("Claude") and not score and not email.lower().endswith("@anthropic.com"):
@@ -150,10 +158,13 @@ _BARE_CLAUDE_RE = re.compile(r"claude(?:[ -]code)?", re.I)
 
 
 def _spelled_out(identifier: str) -> str:
-    """A model identifier as a name: "claude-opus-4-5-20251101" reads "claude-opus-4.5"."""
+    """A model identifier as a name: "claude-opus-4-5-20251101" reads "claude-opus-4.5".
+
+    A size stays apart: "qwen3.8-27b" is version 3.8.
+    """
     text = _DATE_RE.sub("", identifier)
     text = _OLD_CLAUDE_RE.sub(lambda m: f"claude-{m[3]}-{m[1]}" + (f".{m[2]}" if m[2] else ""), text)
-    return re.sub(r"(?<=\d)-(?=\d)", ".", text)
+    return re.sub(rf"(?<=\d)-(?=\d)(?!{_SIZE})", ".", text, flags=re.I)
 
 
 def assistant(name: str, email: str = "", rules: list[Rule] | None = None) -> Model | None:
