@@ -38,6 +38,7 @@ projects = [
     "newspipe",
     "stegano",
     "pyenigma",
+    "ip-link",
     "iterated-function-systems",
     "saywhichai",
     "ai-policy",
