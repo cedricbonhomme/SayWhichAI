@@ -1,7 +1,7 @@
 [project]
 name = "IP-Link"
 repository = "cedricbonhomme/IP-Link"
-logo = "docs/_static/images/logo.png"
+logo = "docs/_static/images/logo.svg"
 
 [policy]
 # The repository has no written rule on AI-assisted contributions yet. The date is
